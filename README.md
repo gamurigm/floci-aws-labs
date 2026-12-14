@@ -254,19 +254,7 @@ Si instalaste la práctica de telemetría, aplica `kubectl apply -f observabilit
 | Solicitudes por método y código | `sum by (method, code) (rate(orders_http_request_duration_seconds_count[5m]))` |
 | Latencia del percentil 95 | `histogram_quantile(0.95, sum by (le) (rate(orders_http_request_duration_seconds_bucket[5m])))` |
 
-## Límites que forman parte del aprendizaje
-
-EC2 de Floci son contenedores Linux, no máquinas virtuales completas; EKS ejecuta un único nodo k3s y sus credenciales IAM difieren de las de AWS administrado. Las réplicas y PDB de la práctica 7 protegen solo ante algunas interrupciones voluntarias de pods, no ante fallos del nodo único. Gatekeeper decide admisión de objetos Kubernetes, no autoriza llamadas AWS ni sustituye IAM. Los registros de CloudTrail y la telemetría son locales y no equivalen a servicios gestionados ni a retención inmutable de AWS.
-
-## Seguridad y limpieza
-
-Usa únicamente credenciales ficticias en Floci. El proyecto Harbor `orders` es público para pulls dentro de la red local; no incluyas secretos en sus imágenes. Usa una cuenta robot limitada al proyecto para publicar. No publiques archivos `.env`, claves, estados de Terraform ni kubeconfigs. El socket de Docker permite a Floci crear y administrar contenedores del daemon; por eso ejecuta solo imágenes confiables y mantén el puerto de la API en `127.0.0.1`. `terraform destroy` debe ejecutarse desde los directorios del laboratorio y revisando antes el plan.
-
-## Publicación
-
-Repositorio: https://github.com/gamurigm/floci-aws-labs
-
-### Práctica opcional: Harbor administrado con Ansible
+### Práctica 8 (opcional): Harbor en una VM con Ansible
 
 ![Diagrama de la práctica: Harbor y Ansible](docs/labs/lab-08-harbor-ansible.svg)
 
@@ -296,3 +284,11 @@ Abre `http://IP_DE_LA_VM` desde WSL o el navegador del equipo y entra como `admi
 ```sh
 multipass stop floci-harbor
 ```
+
+## Límites que forman parte del aprendizaje
+
+EC2 de Floci son contenedores Linux, no máquinas virtuales completas; EKS ejecuta un único nodo k3s y sus credenciales IAM difieren de las de AWS administrado. Las réplicas y PDB de la práctica 7 protegen solo ante algunas interrupciones voluntarias de pods, no ante fallos del nodo único. Gatekeeper decide admisión de objetos Kubernetes, no autoriza llamadas AWS ni sustituye IAM. Los registros de CloudTrail y la telemetría son locales y no equivalen a servicios gestionados ni a retención inmutable de AWS.
+
+## Seguridad y limpieza
+
+Usa únicamente credenciales ficticias en Floci. El proyecto Harbor `orders` es público para pulls dentro de la red local; no incluyas secretos en sus imágenes. Usa una cuenta robot limitada al proyecto para publicar. No publiques archivos `.env`, claves, estados de Terraform ni kubeconfigs. El socket de Docker permite a Floci crear y administrar contenedores del daemon; por eso ejecuta solo imágenes confiables y mantén el puerto de la API en `127.0.0.1`. `terraform destroy` debe ejecutarse desde los directorios del laboratorio y revisando antes el plan.
