@@ -132,8 +132,8 @@ Ejecuta dos veces `ansible-playbook -i 'IP_DE_LA_VM,' -u ubuntu --private-key ~/
 Con EKS activo, instala el stack solo cuando llegues a esta práctica:
 
 ```sh
-helm upgrade --install prometheus kube-prometheus-stack \
-  --repo https://prometheus-community.github.io/helm-charts --version 85.3.0 \
+helm upgrade --install prometheus oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack \
+  --version 85.3.0 \
   -n observability --create-namespace -f observability/prometheus.yaml
 helm upgrade --install loki loki \
   --repo https://grafana.github.io/helm-charts --version 6.55.0 \

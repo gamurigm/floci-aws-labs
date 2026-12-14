@@ -8,11 +8,7 @@ endpoint="http://$(docker inspect --format '{{(index .NetworkSettings.Networks "
 queue_url=$(terraform -chdir=infra output -raw orders_queue_url)
 queue_path=${queue_url#*://}
 queue_path=${queue_path#*/}
-registry=$(terraform -chdir=infra output -raw orders_repository)
-case "$registry" in
-  000000000000.dkr.ecr.us-east-1.localhost:4566/floci-lab-orders) ;;
-  *) printf 'Repositorio ECR local inesperado: %s\n' "$registry" >&2; exit 1 ;;
-esac
+registry=localhost:4566/000000000000/us-east-1/floci-lab-orders
 
 docker build -t "$registry:v1" app
 docker push "$registry:v1"
