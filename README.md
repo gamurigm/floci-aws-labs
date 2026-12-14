@@ -157,7 +157,7 @@ Con el namespace `orders` creado y los manifiestos publicados en el repositorio:
 
 ```sh
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
+kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
 kubectl -n argocd rollout status deployment/argocd-server --timeout=5m
 kubectl apply -f gitops/application.yaml
 kubectl -n argocd get applications
