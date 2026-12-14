@@ -1,0 +1,18 @@
+name: floci-aws-labs
+
+services:
+  floci:
+    image: floci/floci:2.6.0
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: "true"
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_SERVICES_EKS_MOCK: "false"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/data
+
+volumes:
+  floci-data:
+
