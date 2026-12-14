@@ -41,7 +41,7 @@ if ! grep -q 'AccessDenied' "$scratch/error"; then
   exit 1
 fi
 
-for attempt in {1..15}; do
+for attempt in {1..40}; do
   : > "$scratch/records"
   while IFS= read -r log; do
     [[ -n $log && $log != None ]] || continue
