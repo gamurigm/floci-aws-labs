@@ -28,7 +28,7 @@ package "Equipo local · Ubuntu en WSL" {
   }
 
   component "ECR local\nregistro actual en manifiestos" as ecr
-  cloud "Harbor 2.15.5\nDocker Compose · WSL" as harbor
+  cloud "Harbor 2.15.5\nDocker Compose · WSL :5000" as harbor
   queue "SQS\npedidos" as sqs
   database "S3\nresultados" as s3
   database "S3\nauditoría CloudTrail" as audit
@@ -49,8 +49,6 @@ ecr --> api : obtiene imagen
  ecr --> worker : obtiene imagen
 user --> ecr : build / push actual
 user --> harbor : build / push local
-harbor ..> api : pull pendiente de integrar
-harbor ..> worker : pull pendiente de integrar
 keycloak --> api : OIDC · roles
 opa --> eks : valida admisión
 api --> iam : asume rol API

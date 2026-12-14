@@ -4,9 +4,9 @@ Prácticas avanzadas de infraestructura y plataforma sin usar una cuenta AWS. El
 
 ## Arquitectura
 
-![Diagrama de arquitectura del laboratorio](docs/floci-architecture.svg)
+![Arquitectura del laboratorio — Archify](docs/floci-architecture-archify.svg)
 
-[Ver fuente PlantUML](docs/architecture.puml). Harbor ya está disponible en WSL; la integración con los workloads y la alta disponibilidad siguen pendientes.
+Diagrama estático exportado desde Archify. Harbor está instalado en WSL; los workloads aún usan ECR y la alta disponibilidad sigue pendiente.
 
 Cada control tiene un propósito distinto: Keycloak asigna roles de usuario para la API; IAM autoriza llamadas AWS; Kubernetes RBAC limita operaciones en el clúster; Gatekeeper valida recursos al admitirlos. CloudTrail guarda eventos de API AWS emulados. Loki recoge logs y Prometheus métricas.
 
@@ -36,7 +36,9 @@ El primer arranque puede tardar mientras Docker descarga la imagen. Repite la ll
 
 ### Práctica 1: IAM y auditoría
 
-[Diagrama de esta práctica](docs/labs/lab-01-iam-auditoria.svg) · [fuente PlantUML](docs/labs/lab-01-iam-auditoria.puml).
+![Diagrama de la práctica: IAM y auditoría](docs/labs/lab-01-iam-auditoria.svg)
+
+[Fuente PlantUML](docs/labs/lab-01-iam-auditoria.puml).
 
 ```sh
 bash scripts/audit.sh
@@ -46,7 +48,9 @@ El script crea un objeto de prueba y obtiene una clave temporal para el usuario 
 
 ### Práctica 2: EKS y RBAC
 
-[Diagrama de esta práctica](docs/labs/lab-02-eks-rbac.svg) · [fuente PlantUML](docs/labs/lab-02-eks-rbac.puml).
+![Diagrama de la práctica: EKS y RBAC](docs/labs/lab-02-eks-rbac.svg)
+
+[Fuente PlantUML](docs/labs/lab-02-eks-rbac.puml).
 
 ```sh
 terraform -chdir=infra apply -var=enable_eks=true
@@ -65,7 +69,9 @@ Para apagar solo EKS y conservar los demás recursos, ejecuta `source scripts/la
 
 ### Práctica 3: OPA Gatekeeper
 
-[Diagrama de esta práctica](docs/labs/lab-03-opa-gatekeeper.svg) · [fuente PlantUML](docs/labs/lab-03-opa-gatekeeper.puml).
+![Diagrama de la práctica: OPA Gatekeeper](docs/labs/lab-03-opa-gatekeeper.svg)
+
+[Fuente PlantUML](docs/labs/lab-03-opa-gatekeeper.puml).
 
 Con EKS y el namespace `orders` activos:
 
@@ -86,7 +92,9 @@ El primer dry run debe ser aceptado y el segundo debe ser denegado por Gatekeepe
 
 ### Práctica 4: EC2 y Ansible
 
-[Diagrama de esta práctica](docs/labs/lab-04-ec2-ansible.svg) · [fuente PlantUML](docs/labs/lab-04-ec2-ansible.puml).
+![Diagrama de la práctica: EC2 y Ansible](docs/labs/lab-04-ec2-ansible.svg)
+
+[Fuente PlantUML](docs/labs/lab-04-ec2-ansible.puml).
 
 Usa una clave exclusiva del laboratorio. En el plan conserva las opciones de Terraform que ya estés usando, incluida `-var=enable_eks=true` si EKS está activo.
 
@@ -125,7 +133,9 @@ Ejecuta dos veces `ansible-playbook -i 'IP_DE_LA_VM,' -u ubuntu --private-key ~/
 
 ### Práctica 5: métricas y logs de Kubernetes
 
-[Diagrama de esta práctica](docs/labs/lab-05-telemetria.svg) · [fuente PlantUML](docs/labs/lab-05-telemetria.puml).
+![Diagrama de la práctica: métricas y logs](docs/labs/lab-05-telemetria.svg)
+
+[Fuente PlantUML](docs/labs/lab-05-telemetria.puml).
 
 Con EKS activo, instala el stack solo cuando llegues a esta práctica:
 
@@ -149,7 +159,9 @@ Para quitar la carga de esta práctica, usa `helm uninstall alloy loki prometheu
 
 ### Práctica 6: sincronización con Argo CD
 
-[Diagrama de esta práctica](docs/labs/lab-06-argocd-gitops.svg) · [fuente PlantUML](docs/labs/lab-06-argocd-gitops.puml).
+![Diagrama de la práctica: Argo CD y GitOps](docs/labs/lab-06-argocd-gitops.svg)
+
+[Fuente PlantUML](docs/labs/lab-06-argocd-gitops.puml).
 
 Con el namespace `orders` creado y los manifiestos publicados en el repositorio:
 
@@ -174,7 +186,9 @@ No agregues `--volumes` al comando de parada si quieres conservar los recursos F
 
 ### Práctica 7: pedidos en Go, Keycloak e IRSA
 
-[Diagrama de esta práctica](docs/labs/lab-07-go-keycloak-irsa.svg) · [fuente PlantUML](docs/labs/lab-07-go-keycloak-irsa.puml).
+![Diagrama de la práctica: pedidos, Keycloak e IRSA](docs/labs/lab-07-go-keycloak-irsa.svg)
+
+[Fuente PlantUML](docs/labs/lab-07-go-keycloak-irsa.puml).
 
 Con EKS activo, Argo CD instalado y los manifiestos publicados en `main`, ejecuta `bash scripts/orders-up.sh`. El script construye la imagen, la sube al ECR local, configura los endpoints de los pods y registra las aplicaciones en Argo CD. Terraform otorga a la API acceso para enviar a SQS y leer de S3. El procesador usa su propio rol para recibir y confirmar mensajes y escribir resultados. Cada cuenta de servicio intercambia su token proyectado por credenciales temporales de STS.
 
@@ -223,7 +237,9 @@ Repositorio: https://github.com/gamurigm/floci-aws-labs
 
 ### Práctica opcional: Harbor administrado con Ansible
 
-[Diagrama de esta práctica](docs/labs/lab-08-harbor-ansible.svg) · [fuente PlantUML](docs/labs/lab-08-harbor-ansible.puml).
+![Diagrama de la práctica: Harbor y Ansible](docs/labs/lab-08-harbor-ansible.svg)
+
+[Fuente PlantUML](docs/labs/lab-08-harbor-ansible.puml).
 
 Harbor ya está instalado localmente con Docker Compose en WSL y escucha solo en `http://localhost:5000`. La instalación usa Harbor 2.15.5 y almacena sus datos en `~/.local/share/floci-harbor/data`. Consulta el acceso de `admin` con `cat ~/.local/state/floci-aws-labs/harbor-credentials.txt`. Para detenerlo sin borrar los datos, ejecuta `sudo docker compose down` desde `~/.local/share/floci-harbor/harbor`. Docker y Kubernetes aún no están configurados para usar Harbor: los manifiestos actuales siguen apuntando a ECR local.
 
