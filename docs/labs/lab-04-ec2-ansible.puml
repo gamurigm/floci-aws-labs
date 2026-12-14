@@ -1,0 +1,22 @@
+@startuml lab-04-ec2-ansible
+left to right direction
+skinparam shadowing false
+actor Operador
+component Terraform
+cloud "Floci EC2\ncontenedor Linux" as EC2
+cloud "Ubuntu Multipass\nVM opcional" as VM
+component Ansible
+component "ansible/site.yaml" as Playbook
+database "/opt/floci-lab\nmanaged.txt" as File
+Operador --> Terraform : crea EC2 simulada
+Terraform --> EC2 : provisiona clave SSH
+Operador --> Ansible : ejecuta playbook
+Playbook --> Ansible : asegura Python y directorio
+Ansible --> EC2 : configura por SSH
+Ansible --> VM : mismo playbook por SSH
+EC2 --> File : crea estado administrado
+VM --> File : crea estado administrado
+note bottom
+  La segunda ejecucion debe informar changed=0.
+end note
+@enduml

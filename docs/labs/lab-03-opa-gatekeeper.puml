@@ -1,0 +1,20 @@
+@startuml lab-03-opa-gatekeeper
+left to right direction
+skinparam shadowing false
+actor Operador
+component kubectl
+component "API server\nAdmissionReview" as API
+component "OPA Gatekeeper\nwebhook" as OPA
+database "ConstraintTemplate\nregla de seguridad" as Template
+database "Constraint\nnamespace orders" as Constraint
+component "Pod permitido" as Allow
+component "Pod privilegiado\ndenegado" as Deny
+Operador --> kubectl : aplica Pod
+kubectl --> API : dry-run server
+API --> OPA : solicita decision
+Template --> OPA : define validacion
+Constraint --> OPA : limita alcance
+OPA --> API : allow / deny
+API --> Allow : admite si cumple
+API --> Deny : rechaza privileged
+@enduml

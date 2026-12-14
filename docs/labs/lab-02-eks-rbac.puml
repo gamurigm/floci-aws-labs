@@ -1,0 +1,20 @@
+@startuml lab-02-eks-rbac
+left to right direction
+skinparam shadowing false
+actor Operador
+component Terraform
+cloud "Floci EKS\ncluster k3s" as EKS
+component "Kubernetes API" as API
+component "ServiceAccount\nlectora" as SA
+component "Role + RoleBinding\nnamespace orders" as RBAC
+database "Pods" as Pods
+database "Secrets" as Secrets
+component "Auditoria del API" as Audit
+Terraform --> EKS : provisiona
+Operador --> API : kubectl con contexto lector
+API --> SA : autentica sujeto
+API --> RBAC : autoriza verbo y recurso
+RBAC --> Pods : permite listar
+RBAC --> Secrets : deniega lectura
+API --> Audit : registra solicitudes
+@enduml

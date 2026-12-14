@@ -1,0 +1,25 @@
+@startuml lab-07-go-keycloak-irsa
+left to right direction
+skinparam shadowing false
+actor Usuario
+component "Keycloak\nOIDC / PKCE" as KC
+cloud "EKS local / k3s" as EKS {
+  component "API Go\nadmin / lector" as API
+  component "Worker Go" as Worker
+}
+component "IAM / STS" as STS
+queue SQS
+database S3
+Usuario --> KC : login
+KC --> Usuario : token JWT con roles
+Usuario --> API : Bearer JWT
+API --> KC : valida firma y claims
+API --> SQS : admin crea pedido
+API --> STS : token de ServiceAccount
+Worker --> STS : token de ServiceAccount
+STS --> API : credenciales rol API
+STS --> Worker : credenciales rol worker
+Worker --> SQS : consume mensaje
+Worker --> S3 : guarda resultado
+Usuario --> API : lector consulta pedido
+@enduml

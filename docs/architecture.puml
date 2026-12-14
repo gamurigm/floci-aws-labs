@@ -1,0 +1,84 @@
+@startuml floci-architecture
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam defaultFontName "Segoe UI"
+skinparam wrapWidth 190
+skinparam maxMessageSize 120
+
+actor "Operador" as user
+cloud "GitHub\nrepo GitOps" as git
+
+package "Equipo local · Ubuntu en WSL" {
+  component "Terraform" as tf
+  node "Floci · AWS simulado\nAPI :4566" as floci
+  node "EKS local\nk3s" as eks
+  component "Argo CD" as argo
+  component "Ansible" as ansible
+  node "EC2 Floci / VM Ubuntu" as vm
+
+  package "Workloads Kubernetes" {
+    component "API de pedidos\nGo · roles admin/lector" as api
+    component "Worker de pedidos\nGo" as worker
+    component "Keycloak\nOIDC · JWT" as keycloak
+    component "OPA Gatekeeper" as opa
+    component "Prometheus + Grafana" as metrics
+    database "Alloy + Loki\nlogs de pods" as logs
+  }
+
+  component "ECR local\nregistro actual en manifiestos" as ecr
+  cloud "Harbor 2.15.5\nDocker Compose · WSL" as harbor
+  queue "SQS\npedidos" as sqs
+  database "S3\nresultados" as s3
+  database "S3\nauditoría CloudTrail" as audit
+  component "IAM / STS\nroles temporales" as iam
+}
+
+user --> tf : provisiona
+ tf --> floci : AWS API
+ floci --> eks : crea clúster k3s
+ tf --> vm : crea EC2 simulado
+ user --> ansible : ejecuta playbook
+ ansible --> vm : SSH · configura Linux
+
+git --> argo : manifiestos
+argo --> eks : sincroniza GitOps
+
+ecr --> api : obtiene imagen
+ ecr --> worker : obtiene imagen
+user --> ecr : build / push actual
+user --> harbor : build / push local
+harbor ..> api : pull pendiente de integrar
+harbor ..> worker : pull pendiente de integrar
+keycloak --> api : OIDC · roles
+opa --> eks : valida admisión
+api --> iam : asume rol API
+worker --> iam : asume rol worker
+api --> sqs : publica pedido
+worker --> sqs : consume pedido
+worker --> s3 : escribe resultado
+metrics ..> eks : métricas
+logs ..> eks : logs
+floci --> audit : eventos CloudTrail
+
+component "HA de Kubernetes\n3 nodos + réplicas" as ha <<propuesto>>
+ha ..> eks : topología objetivo
+
+note bottom of harbor
+  Harbor ya se ejecuta localmente.
+  Las cargas Kubernetes siguen usando ECR;
+  su pull desde Harbor aún no está integrado.
+end note
+note bottom of ha
+  Los nodos virtuales en un solo PC permiten
+  practicar fallos, pero no dan tolerancia
+  a la caída del equipo o de WSL.
+end note
+
+legend right
+  |= Línea |= Estado |
+  | Continua | Ya está implementado |
+  | Punteada | Integración pendiente o propuesta |
+endlegend
+@enduml

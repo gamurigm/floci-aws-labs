@@ -1,0 +1,15 @@
+@startuml lab-06-argocd-gitops
+left to right direction
+skinparam shadowing false
+actor Operador
+cloud "GitHub\nrepo GitOps" as Git
+component "Argo CD\nApplication" as Argo
+cloud "Kubernetes\nEKS simulado" as K8s
+database "Deployment\norders-demo" as Deployment
+Operador --> Git : cambia manifiesto y publica
+Git --> Argo : Argo observa revision
+Argo --> K8s : compara estado deseado y real
+K8s --> Deployment : aplica replica configurada
+Deployment --> Argo : estado observado
+Argo --> K8s : reconcilia diferencias
+@enduml

@@ -4,23 +4,9 @@ Prácticas avanzadas de infraestructura y plataforma sin usar una cuenta AWS. El
 
 ## Arquitectura
 
-```mermaid
-flowchart LR
-  User[Usuario] --> KC[Keycloak OIDC]
-  User --> API[API de pedidos Go]
-  API --> SQS[Floci SQS]
-  Worker[Procesador Go] --> SQS
-  Worker --> S3[Floci S3]
-  TF[Terraform] --> Floci[Floci AWS :4566]
-  Floci --> EKS[EKS local respaldado por k3s]
-  Argo[Argo CD] --> EKS
-  Prom[Prometheus] --> EKS
-  Loki[Loki] --> EKS
-  Grafana[Grafana] --> Prom
-  Grafana --> Loki
-  CloudTrail[Floci CloudTrail] --> S3
-  OPA[OPA Gatekeeper] --> EKS
-```
+![Diagrama de arquitectura del laboratorio](docs/floci-architecture.svg)
+
+[Ver fuente PlantUML](docs/architecture.puml). Harbor ya está disponible en WSL; la integración con los workloads y la alta disponibilidad siguen pendientes.
 
 Cada control tiene un propósito distinto: Keycloak asigna roles de usuario para la API; IAM autoriza llamadas AWS; Kubernetes RBAC limita operaciones en el clúster; Gatekeeper valida recursos al admitirlos. CloudTrail guarda eventos de API AWS emulados. Loki recoge logs y Prometheus métricas.
 
@@ -50,6 +36,8 @@ El primer arranque puede tardar mientras Docker descarga la imagen. Repite la ll
 
 ### Práctica 1: IAM y auditoría
 
+[Diagrama de esta práctica](docs/labs/lab-01-iam-auditoria.svg) · [fuente PlantUML](docs/labs/lab-01-iam-auditoria.puml).
+
 ```sh
 bash scripts/audit.sh
 ```
@@ -57,6 +45,8 @@ bash scripts/audit.sh
 El script crea un objeto de prueba y obtiene una clave temporal para el usuario IAM del ejercicio. Comprueba que ese usuario pueda leer el objeto y que se le deniegue borrarlo. Luego busca los dos eventos de esa misma identidad en los JSON comprimidos que CloudTrail guarda en S3. La salida debe mostrar `GetObject OK` y `DeleteObject AccessDenied` con fecha e identidad. La clave se elimina al terminar. Consulta la [cobertura de auditoría de Floci](https://github.com/floci-io/floci/blob/2.6.0/docs/services/cloudtrail.md).
 
 ### Práctica 2: EKS y RBAC
+
+[Diagrama de esta práctica](docs/labs/lab-02-eks-rbac.svg) · [fuente PlantUML](docs/labs/lab-02-eks-rbac.puml).
 
 ```sh
 terraform -chdir=infra apply -var=enable_eks=true
@@ -74,6 +64,8 @@ El clúster se crea con auditoría del plano de control. En otra terminal, ejecu
 Para apagar solo EKS y conservar los demás recursos, ejecuta `source scripts/lab-env.sh` seguido de `terraform -chdir=infra apply -var=enable_eks=false`. Si vuelves a aprovisionar el laboratorio después de eliminar el usuario IAM o perder el estado de Floci, elimina el archivo local `~/.local/state/floci-aws-labs/eks-key` antes de volver a cargar el kubeconfig.
 
 ### Práctica 3: OPA Gatekeeper
+
+[Diagrama de esta práctica](docs/labs/lab-03-opa-gatekeeper.svg) · [fuente PlantUML](docs/labs/lab-03-opa-gatekeeper.puml).
 
 Con EKS y el namespace `orders` activos:
 
@@ -93,6 +85,8 @@ sed 's/privileged: false/privileged: true/' k8s/example-pod.yaml |
 El primer dry run debe ser aceptado y el segundo debe ser denegado por Gatekeeper. La política solo cubre pods en `orders`. Consulta la [instalación oficial de Gatekeeper](https://open-policy-agent.github.io/gatekeeper/website/docs/install/).
 
 ### Práctica 4: EC2 y Ansible
+
+[Diagrama de esta práctica](docs/labs/lab-04-ec2-ansible.svg) · [fuente PlantUML](docs/labs/lab-04-ec2-ansible.puml).
 
 Usa una clave exclusiva del laboratorio. En el plan conserva las opciones de Terraform que ya estés usando, incluida `-var=enable_eks=true` si EKS está activo.
 
@@ -131,6 +125,8 @@ Ejecuta dos veces `ansible-playbook -i 'IP_DE_LA_VM,' -u ubuntu --private-key ~/
 
 ### Práctica 5: métricas y logs de Kubernetes
 
+[Diagrama de esta práctica](docs/labs/lab-05-telemetria.svg) · [fuente PlantUML](docs/labs/lab-05-telemetria.puml).
+
 Con EKS activo, instala el stack solo cuando llegues a esta práctica:
 
 ```sh
@@ -152,6 +148,8 @@ Abre Grafana en `http://localhost:3000`. El usuario inicial es `admin`. Consulta
 Para quitar la carga de esta práctica, usa `helm uninstall alloy loki prometheus -n observability`.
 
 ### Práctica 6: sincronización con Argo CD
+
+[Diagrama de esta práctica](docs/labs/lab-06-argocd-gitops.svg) · [fuente PlantUML](docs/labs/lab-06-argocd-gitops.puml).
 
 Con el namespace `orders` creado y los manifiestos publicados en el repositorio:
 
@@ -175,6 +173,8 @@ docker compose down
 No agregues `--volumes` al comando de parada si quieres conservar los recursos Floci.
 
 ### Práctica 7: pedidos en Go, Keycloak e IRSA
+
+[Diagrama de esta práctica](docs/labs/lab-07-go-keycloak-irsa.svg) · [fuente PlantUML](docs/labs/lab-07-go-keycloak-irsa.puml).
 
 Con EKS activo, Argo CD instalado y los manifiestos publicados en `main`, ejecuta `bash scripts/orders-up.sh`. El script construye la imagen, la sube al ECR local, configura los endpoints de los pods y registra las aplicaciones en Argo CD. Terraform otorga a la API acceso para enviar a SQS y leer de S3. El procesador usa su propio rol para recibir y confirmar mensajes y escribir resultados. Cada cuenta de servicio intercambia su token proyectado por credenciales temporales de STS.
 
@@ -220,3 +220,32 @@ Usa únicamente credenciales ficticias en Floci. No publiques archivos `.env`, c
 ## Publicación
 
 Repositorio: https://github.com/gamurigm/floci-aws-labs
+
+### Práctica opcional: Harbor administrado con Ansible
+
+[Diagrama de esta práctica](docs/labs/lab-08-harbor-ansible.svg) · [fuente PlantUML](docs/labs/lab-08-harbor-ansible.puml).
+
+Harbor ya está instalado localmente con Docker Compose en WSL y escucha solo en `http://localhost:5000`. La instalación usa Harbor 2.15.5 y almacena sus datos en `~/.local/share/floci-harbor/data`. Consulta el acceso de `admin` con `cat ~/.local/state/floci-aws-labs/harbor-credentials.txt`. Para detenerlo sin borrar los datos, ejecuta `sudo docker compose down` desde `~/.local/share/floci-harbor/harbor`. Docker y Kubernetes aún no están configurados para usar Harbor: los manifiestos actuales siguen apuntando a ECR local.
+
+El resto de esta práctica enseña a automatizar una instalación separada con Ansible en una VM optativa:
+
+Harbor se instala en una VM Ubuntu separada para no cargar el clúster del laboratorio. Requiere 2 CPU, 4 GB de RAM y 40 GB de disco; al ser un registro de imágenes, puede ocupar varios GB y descargar imágenes de contenedores. Crea la VM solo cuando tengas memoria disponible:
+
+```sh
+multipass launch 24.04 --name floci-harbor --cpus 2 --memory 4G --disk 40G
+multipass info floci-harbor
+```
+
+Con la IP de la VM, ejecuta desde WSL. Ansible pedirá dos contraseñas ocultas: una para el administrador y otra para la base de datos. El playbook instala Docker, descarga Harbor 2.15.5, configura el host y arranca los servicios. Las ejecuciones siguientes mantienen la configuración y no reinstalan Harbor.
+
+```sh
+ansible-playbook -i 'IP_DE_LA_VM,' -u ubuntu \
+  --private-key ~/.local/state/floci-aws-labs/ec2 \
+  -e harbor_hostname=IP_DE_LA_VM ansible/harbor.yaml
+```
+
+Abre `http://IP_DE_LA_VM` desde WSL o el navegador del equipo y entra como `admin` usando la contraseña que escribiste. La instalación de práctica usa HTTP dentro de la red local. Antes de permitir pulls desde Docker o Kubernetes hay que configurar el registro como HTTP inseguro o añadir TLS confiable; Harbor no sustituye automáticamente el ECR local de los manifiestos actuales. Detén la VM al terminar para liberar memoria:
+
+```sh
+multipass stop floci-harbor
+```

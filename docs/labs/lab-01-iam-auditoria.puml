@@ -1,0 +1,21 @@
+@startuml lab-01-iam-auditoria
+left to right direction
+skinparam shadowing false
+actor Operador
+component Terraform
+cloud "Floci AWS simulado" as Floci
+component "AWS CLI" as CLI
+component "IAM\nusuario lector" as IAM
+database "S3\nobjetos del laboratorio" as S3
+component "CloudTrail" as Trail
+database "S3\nauditoria" as Audit
+Operador --> Terraform : aplica infraestructura
+Terraform --> Floci : crea IAM, buckets y trail
+Operador --> CLI : solicita lectura y borrado
+CLI --> Floci : llamadas AWS locales
+Floci --> IAM : evalua politica
+IAM --> S3 : permite GetObject
+IAM --> CLI : deniega DeleteObject
+Floci --> Trail : registra eventos
+Trail --> Audit : guarda evidencia
+@enduml

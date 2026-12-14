@@ -1,0 +1,24 @@
+@startuml lab-05-telemetria
+left to right direction
+skinparam shadowing false
+cloud "EKS local / k3s" as EKS {
+  component "Pods orders" as Pods
+  component "Alloy" as Alloy
+}
+component Prometheus
+component Grafana
+database Loki
+cloud Floci
+component CloudTrail
+database "S3 auditoria" as S3
+Pods --> Prometheus : metricas / scrape
+Prometheus --> Grafana : consultas PromQL
+Pods --> Alloy : stdout de contenedores
+Alloy --> Loki : logs etiquetados
+Loki --> Grafana : consultas LogQL
+Floci --> CloudTrail : eventos AWS
+CloudTrail --> S3 : archivos de auditoria
+note bottom of Loki
+  Logs locales efimeros en esta practica.
+end note
+@enduml

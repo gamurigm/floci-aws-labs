@@ -1,0 +1,110 @@
+- name: Instalar Harbor para el laboratorio local
+  hosts: all
+  become: true
+  gather_facts: true
+  vars:
+    harbor_version: 2.15.5
+    harbor_dir: /opt/harbor
+  vars_prompt:
+    - name: harbor_admin_password
+      prompt: Contraseña nueva para el administrador de Harbor
+      private: true
+    - name: harbor_database_password
+      prompt: Contraseña nueva para la base de datos de Harbor
+      private: true
+  tasks:
+    - name: Comprobar memoria mínima de Harbor
+      ansible.builtin.assert:
+        that: ansible_memtotal_mb >= 3500
+        fail_msg: Harbor requiere al menos 4 GB de RAM; aumenta la memoria de la VM.
+
+    - name: Instalar Docker y dependencias
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        name: [ca-certificates, docker.io, docker-compose-v2, python3, tar]
+        state: present
+
+    - name: Iniciar Docker
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Descargar instalador online fijado
+      ansible.builtin.get_url:
+        url: "https://github.com/goharbor/harbor/releases/download/v{{ harbor_version }}/harbor-online-installer-v{{ harbor_version }}.tgz"
+        dest: "/opt/harbor-online-installer-v{{ harbor_version }}.tgz"
+        mode: "0644"
+
+    - name: Descomprimir Harbor
+      ansible.builtin.unarchive:
+        src: "/opt/harbor-online-installer-v{{ harbor_version }}.tgz"
+        dest: /opt
+        remote_src: true
+        creates: "{{ harbor_dir }}/install.sh"
+
+    - name: Comprobar configuración existente
+      ansible.builtin.stat:
+        path: "{{ harbor_dir }}/harbor.yml"
+      register: harbor_config
+
+    - name: Crear configuración inicial de Harbor
+      ansible.builtin.copy:
+        remote_src: true
+        src: "{{ harbor_dir }}/harbor.yml.tmpl"
+        dest: "{{ harbor_dir }}/harbor.yml"
+        mode: "0600"
+      when: not harbor_config.stat.exists
+
+    - name: Configurar nombre del host
+      ansible.builtin.lineinfile:
+        path: "{{ harbor_dir }}/harbor.yml"
+        regexp: '^hostname:'
+        line: "hostname: {{ harbor_hostname | default(ansible_host) }}"
+      notify: Preparar configuración de Harbor
+
+    - name: Configurar contraseña del administrador
+      ansible.builtin.lineinfile:
+        path: "{{ harbor_dir }}/harbor.yml"
+        regexp: '^  harbor_admin_password:'
+        line: "  harbor_admin_password: {{ harbor_admin_password }}"
+      no_log: true
+      notify: Preparar configuración de Harbor
+
+    - name: Configurar contraseña de la base de datos
+      ansible.builtin.lineinfile:
+        path: "{{ harbor_dir }}/harbor.yml"
+        regexp: '^  password:'
+        line: "  password: {{ harbor_database_password }}"
+      no_log: true
+      notify: Preparar configuración de Harbor
+
+    - name: Consultar contenedores activos
+      ansible.builtin.command:
+        argv: [docker, ps, --format, "{{ '{{' }}.Names{{ '}}' }}"]
+      register: harbor_running
+      changed_when: false
+
+    - name: Instalar Harbor si aún no está iniciado
+      ansible.builtin.command:
+        argv: [./install.sh]
+        chdir: "{{ harbor_dir }}"
+      when: "'harbor-core' not in harbor_running.stdout_lines"
+
+    - name: Aplicar cambios pendientes
+      ansible.builtin.meta: flush_handlers
+
+  handlers:
+    - name: Preparar configuración de Harbor
+      ansible.builtin.command:
+        argv: [./prepare]
+        chdir: "{{ harbor_dir }}"
+      changed_when: true
+      notify: Iniciar Harbor
+
+    - name: Iniciar Harbor
+      ansible.builtin.command:
+        argv: [docker, compose, up, -d]
+        chdir: "{{ harbor_dir }}"
+      changed_when: true

@@ -1,0 +1,24 @@
+@startuml lab-08-harbor-ansible
+left to right direction
+skinparam shadowing false
+actor Operador
+component Ansible
+cloud "Ubuntu en WSL" as WSL
+component "Docker Compose" as Compose
+cloud "Harbor 2.15.5\nHTTP local :5000" as Harbor
+component "Docker CLI" as Client
+cloud "VM Ubuntu opcional" as VM
+Operador --> Compose : inicia servicios Harbor
+Compose --> WSL : contenedores locales
+WSL --> Harbor : portal y registro
+Operador --> Harbor : login · proyecto · robot
+Operador --> Client : build y tag
+Client --> Harbor : push de imagen
+Harbor --> Client : pull de imagen
+Ansible ..> VM : practica alternativa de instalación por SSH
+note bottom of Harbor
+  Harbor ya corre con Docker Compose en WSL.
+  ECR sigue configurado para los workloads;
+  los pulls desde Harbor están pendientes.
+end note
+@enduml
