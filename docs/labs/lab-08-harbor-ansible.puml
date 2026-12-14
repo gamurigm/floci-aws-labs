@@ -3,22 +3,26 @@ left to right direction
 skinparam shadowing false
 actor Operador
 component Ansible
-cloud "Ubuntu en WSL" as WSL
-component "Docker Compose" as Compose
-cloud "Harbor 2.15.5\nHTTP local :5000" as Harbor
-component "Docker CLI" as Client
+cloud "Ubuntu en WSL" as WSL {
+  component "Docker Compose" as Compose
+  cloud "Harbor 2.15.5\norders · HTTP local :5000\npush autenticado · pull público" as Harbor
+}
+component "Docker CLI" as Docker
+component "Terraform\nEKS node group" as Terraform
+cloud "Red Docker\nfloci-aws-labs_default" as Network
+cloud "K3s · containerd" as EKS
 cloud "VM Ubuntu opcional" as VM
-Operador --> Compose : inicia servicios Harbor
-Compose --> WSL : contenedores locales
-WSL --> Harbor : portal y registro
-Operador --> Harbor : login · proyecto · robot
-Operador --> Client : build y tag
-Client --> Harbor : push de imagen
-Harbor --> Client : pull de imagen
-Ansible ..> VM : practica alternativa de instalación por SSH
-note bottom of Harbor
-  Harbor ya corre con Docker Compose en WSL.
-  ECR sigue configurado para los workloads;
-  los pulls desde Harbor están pendientes.
+Operador --> Compose : inicia Harbor
+Compose --> Harbor : mantiene registry y portal
+Operador --> Docker : login · build
+Docker --> Harbor : push a localhost:5000
+Terraform --> EKS : instala hosts.toml HTTP
+Harbor --> Network : nginx · alias harbor.local
+Network --> EKS : pull anónimo :8080
+Ansible ..> VM : instalación alternativa por SSH
+note bottom of EKS
+  El clúster local usa un solo nodo.
+  Harbor permanece en WSL y el puerto del host
+  queda ligado a localhost.
 end note
 @enduml

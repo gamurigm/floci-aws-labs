@@ -6,7 +6,7 @@ Prácticas avanzadas de infraestructura y plataforma sin usar una cuenta AWS. El
 
 ![Arquitectura del laboratorio — Archify](docs/floci-architecture-archify.svg)
 
-Diagrama estático exportado desde Archify. Harbor está instalado en WSL; los workloads aún usan ECR y la alta disponibilidad sigue pendiente.
+Diagrama estático exportado desde Archify. La API y el worker publican imágenes en Harbor y despliegan varias réplicas. En Floci, EKS usa un solo nodo k3s: se practica la continuidad de pods y los límites de PDB, no la tolerancia a la pérdida de un nodo.
 
 Cada control tiene un propósito distinto: Keycloak asigna roles de usuario para la API; IAM autoriza llamadas AWS; Kubernetes RBAC limita operaciones en el clúster; Gatekeeper valida recursos al admitirlos. CloudTrail guarda eventos de API AWS emulados. Loki recoge logs y Prometheus métricas.
 
@@ -62,6 +62,8 @@ kubectl auth can-i get secrets -n orders --as=system:serviceaccount:orders:obser
 ```
 
 El resultado esperado es `yes` para listar pods y `no` para leer secretos. La clave IAM de acceso y el kubeconfig quedan bajo `~/.local/state/floci-aws-labs` en WSL. La clave de bootstrap para `kubectl` es administrativa dentro de k3s por el comportamiento de [EKS en Floci](https://github.com/floci-io/floci/blob/2.6.0/docs/services/eks.md). Los límites de la cuenta de servicio se comprueban con RBAC.
+
+Floci crea un solo nodo k3s por clúster aunque registres un managed node group. El node group de esta práctica prepara además el acceso HTTP de containerd al proxy de Harbor. Las réplicas de los pods no simulan fallos de nodo ni de host.
 
 El clúster se crea con auditoría del plano de control. En otra terminal, ejecuta `source scripts/lab-env.sh` y `aws --endpoint-url "$AWS_ENDPOINT_URL" logs tail /aws/eks/floci-lab/cluster --since 5m` para consultar el sujeto, el verbo y el recurso de las solicitudes que registra el servidor de Kubernetes.
 
@@ -184,15 +186,25 @@ docker compose down
 
 No agregues `--volumes` al comando de parada si quieres conservar los recursos Floci.
 
-### Práctica 7: pedidos en Go, Keycloak e IRSA
+### Práctica 7: pedidos en Go, Keycloak, IRSA y disponibilidad de pods
 
-![Diagrama de la práctica: pedidos, Keycloak e IRSA](docs/labs/lab-07-go-keycloak-irsa.svg)
+![Diagrama de la práctica: Harbor, Keycloak, IRSA y disponibilidad de pods](docs/labs/lab-07-go-keycloak-irsa.svg)
 
 [Fuente PlantUML](docs/labs/lab-07-go-keycloak-irsa.puml).
 
-Con EKS activo, Argo CD instalado y los manifiestos publicados en `main`, ejecuta `bash scripts/orders-up.sh`. El script construye la imagen, la sube al ECR local, configura los endpoints de los pods y registra las aplicaciones en Argo CD. Terraform otorga a la API acceso para enviar a SQS y leer de S3. El procesador usa su propio rol para recibir y confirmar mensajes y escribir resultados. Cada cuenta de servicio intercambia su token proyectado por credenciales temporales de STS.
+En Harbor, crea el proyecto `orders` y márcalo como público para permitir pulls anónimos desde Kubernetes. Crea dentro del proyecto una cuenta robot con permisos de lectura y publicación. Desde WSL, inicia sesión con el usuario robot:
 
-Docker 29 publica la imagen con el formato `localhost:4566/cuenta/región/repositorio`. Los pods usan el alias `*.dkr.ecr.*.localhost:4566`, que el mirror de k3s resuelve al mismo registro local.
+```sh
+docker login localhost:5000 --username 'ROBOT_USER'
+```
+
+Sustituye `ROBOT_USER` por el nombre exacto que muestra Harbor e introduce su secreto cuando Docker lo solicite. Con EKS activo, Argo CD instalado y los manifiestos publicados en `main`, ejecuta `bash scripts/orders-up.sh`. El script conecta el proxy nginx de Harbor a la red local de Floci, construye y publica la imagen, configura los endpoints de los pods y registra las aplicaciones en Argo CD. Terraform configura containerd para resolver `harbor.local:5000` al proxy interno de Harbor por HTTP. Terraform otorga a la API acceso para enviar a SQS y leer de S3. El procesador usa su propio rol para recibir y confirmar mensajes y escribir resultados. Cada cuenta de servicio intercambia su token proyectado por credenciales temporales de STS.
+
+Al terminar la publicación, borra la sesión de Docker con `docker logout localhost:5000`; los pods descargan del proyecto público sin esa sesión.
+
+La API mantiene 3 réplicas y el worker 2; sus PDB permiten perder voluntariamente una réplica mientras quedan al menos 2 APIs y 1 worker. La distribución por hostname usa `ScheduleAnyway`, así que Floci puede ejecutar todos los pods en su único nodo. Keycloak de desarrollo y Harbor también siguen siendo servicios únicos: esta práctica no representa alta disponibilidad de toda la plataforma ni de los nodos.
+
+El proyecto Harbor recibe las publicaciones autenticadas desde Docker en `localhost:5000`; el proyecto público permite que containerd descargue `harbor.local:5000/orders/floci-lab-orders:v1` sin un secreto de pull. ECR sigue disponible como recurso separado para otros ejercicios, pero estos workloads ya no lo usan.
 
 Abre estos túneles en dos terminales WSL con `source scripts/kube-env.sh`:
 
@@ -225,11 +237,11 @@ Si instalaste la práctica de telemetría, aplica `kubectl apply -f observabilit
 
 ## Límites que forman parte del aprendizaje
 
-EC2 de Floci son contenedores Linux, no máquinas virtuales completas; EKS usa k3s y sus credenciales IAM difieren de las de AWS administrado. Gatekeeper decide admisión de objetos Kubernetes, no autoriza llamadas AWS ni sustituye IAM. Los registros de CloudTrail y la telemetría son locales y no equivalen a servicios gestionados ni a retención inmutable de AWS.
+EC2 de Floci son contenedores Linux, no máquinas virtuales completas; EKS ejecuta un único nodo k3s y sus credenciales IAM difieren de las de AWS administrado. Las réplicas y PDB de la práctica 7 protegen solo ante algunas interrupciones voluntarias de pods, no ante fallos del nodo único. Gatekeeper decide admisión de objetos Kubernetes, no autoriza llamadas AWS ni sustituye IAM. Los registros de CloudTrail y la telemetría son locales y no equivalen a servicios gestionados ni a retención inmutable de AWS.
 
 ## Seguridad y limpieza
 
-Usa únicamente credenciales ficticias en Floci. No publiques archivos `.env`, claves, estados de Terraform ni kubeconfigs. El socket de Docker permite a Floci crear y administrar contenedores del daemon; por eso ejecuta solo imágenes confiables y mantén el puerto de la API en `127.0.0.1`. `terraform destroy` debe ejecutarse desde los directorios del laboratorio y revisando antes el plan.
+Usa únicamente credenciales ficticias en Floci. El proyecto Harbor `orders` es público para pulls dentro de la red local; no incluyas secretos en sus imágenes. Usa una cuenta robot limitada al proyecto para publicar. No publiques archivos `.env`, claves, estados de Terraform ni kubeconfigs. El socket de Docker permite a Floci crear y administrar contenedores del daemon; por eso ejecuta solo imágenes confiables y mantén el puerto de la API en `127.0.0.1`. `terraform destroy` debe ejecutarse desde los directorios del laboratorio y revisando antes el plan.
 
 ## Publicación
 
@@ -241,7 +253,7 @@ Repositorio: https://github.com/gamurigm/floci-aws-labs
 
 [Fuente PlantUML](docs/labs/lab-08-harbor-ansible.puml).
 
-Harbor ya está instalado localmente con Docker Compose en WSL y escucha solo en `http://localhost:5000`. La instalación usa Harbor 2.15.5 y almacena sus datos en `~/.local/share/floci-harbor/data`. Consulta el acceso de `admin` con `cat ~/.local/state/floci-aws-labs/harbor-credentials.txt`. Para detenerlo sin borrar los datos, ejecuta `sudo docker compose down` desde `~/.local/share/floci-harbor/harbor`. Docker y Kubernetes aún no están configurados para usar Harbor: los manifiestos actuales siguen apuntando a ECR local.
+Harbor ya está instalado localmente con Docker Compose en WSL y escucha solo en `http://localhost:5000`. La instalación usa Harbor 2.15.5 y almacena sus datos en `~/.local/share/floci-harbor/data`. El acceso de `admin` está guardado en `~/.local/state/floci-aws-labs/harbor-credentials.txt`, con permisos restringidos. El proyecto `orders` recibe las imágenes de los microservicios; para este laboratorio se configura público para permitir pulls anónimos desde k3s. Docker publica con `localhost:5000`; containerd resuelve `harbor.local:5000` hacia nginx por HTTP dentro de la red Docker compartida. Para detener Harbor sin borrar sus datos, ejecuta `sudo docker compose down` desde `~/.local/share/floci-harbor/harbor`.
 
 El resto de esta práctica enseña a automatizar una instalación separada con Ansible en una VM optativa:
 
@@ -260,7 +272,7 @@ ansible-playbook -i 'IP_DE_LA_VM,' -u ubuntu \
   -e harbor_hostname=IP_DE_LA_VM ansible/harbor.yaml
 ```
 
-Abre `http://IP_DE_LA_VM` desde WSL o el navegador del equipo y entra como `admin` usando la contraseña que escribiste. La instalación de práctica usa HTTP dentro de la red local. Antes de permitir pulls desde Docker o Kubernetes hay que configurar el registro como HTTP inseguro o añadir TLS confiable; Harbor no sustituye automáticamente el ECR local de los manifiestos actuales. Detén la VM al terminar para liberar memoria:
+Abre `http://IP_DE_LA_VM` desde WSL o el navegador del equipo y entra como `admin` usando la contraseña que escribiste. La instalación de práctica usa HTTP dentro de la red local y es independiente del Harbor integrado en WSL. Detén la VM al terminar para liberar memoria:
 
 ```sh
 multipass stop floci-harbor

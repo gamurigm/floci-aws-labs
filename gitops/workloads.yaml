@@ -13,6 +13,8 @@ spec:
   namespaceResourceWhitelist:
     - group: apps
       kind: Deployment
+    - group: policy
+      kind: PodDisruptionBudget
     - group: ""
       kind: ServiceAccount
     - group: ""

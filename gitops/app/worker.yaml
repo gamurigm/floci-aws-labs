@@ -9,7 +9,12 @@ kind: Deployment
 metadata:
   name: orders-worker
 spec:
-  replicas: 1
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: orders-worker
@@ -19,9 +24,16 @@ spec:
         app: orders-worker
     spec:
       serviceAccountName: orders-worker
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: orders-worker
       containers:
         - name: orders
-          image: 000000000000.dkr.ecr.us-east-1.localhost:4566/floci-lab-orders:v1
+          image: harbor.local:5000/orders/floci-lab-orders:v1
           args: ["worker"]
           envFrom:
             - configMapRef:
@@ -56,3 +68,13 @@ spec:
                   path: token
                   audience: sts.amazonaws.com
                   expirationSeconds: 3600
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orders-worker
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: orders-worker

@@ -9,7 +9,12 @@ kind: Deployment
 metadata:
   name: orders-api
 spec:
-  replicas: 1
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: orders-api
@@ -19,9 +24,16 @@ spec:
         app: orders-api
     spec:
       serviceAccountName: orders-api
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: orders-api
       containers:
         - name: orders
-          image: 000000000000.dkr.ecr.us-east-1.localhost:4566/floci-lab-orders:v1
+          image: harbor.local:5000/orders/floci-lab-orders:v1
           args: ["api"]
           envFrom:
             - configMapRef:
@@ -80,3 +92,13 @@ spec:
     - name: http
       port: 8080
       targetPort: 8080
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orders-api
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: orders-api

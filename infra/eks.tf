@@ -53,6 +53,65 @@ resource "aws_eks_cluster" "lab" {
   depends_on = [aws_iam_role_policy_attachment.eks]
 }
 
+resource "aws_iam_role" "eks_node" {
+  count = var.enable_eks ? 1 : 0
+  name  = "floci-lab-eks-node"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "ec2.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "eks_node" {
+  for_each = var.enable_eks ? toset([
+    "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+    "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
+    "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
+  ]) : toset([])
+  role       = aws_iam_role.eks_node[0].name
+  policy_arn = each.value
+}
+
+resource "aws_launch_template" "eks_node" {
+  count       = var.enable_eks ? 1 : 0
+  name_prefix = "floci-lab-eks-node-"
+  user_data = base64encode(<<-SCRIPT
+    #!/bin/sh
+    set -eu
+    mkdir -p '/etc/containerd/certs.d/harbor.local:5000'
+    cat > '/etc/containerd/certs.d/harbor.local:5000/hosts.toml' <<'HOSTS'
+    server = "http://harbor.local:8080"
+    HOSTS
+    SCRIPT
+  )
+}
+
+resource "aws_eks_node_group" "lab" {
+  count           = var.enable_eks ? 1 : 0
+  cluster_name    = aws_eks_cluster.lab[0].name
+  node_group_name = "floci-lab-workers"
+  node_role_arn   = aws_iam_role.eks_node[0].arn
+  subnet_ids      = [for subnet in aws_subnet.lab : subnet.id]
+  instance_types  = ["m5.large"]
+
+  scaling_config {
+    desired_size = 1
+    min_size     = 1
+    max_size     = 1
+  }
+
+  launch_template {
+    id      = aws_launch_template.eks_node[0].id
+    version = aws_launch_template.eks_node[0].latest_version
+  }
+
+  depends_on = [aws_iam_role_policy_attachment.eks_node]
+}
+
 resource "aws_iam_user" "eks" {
   count         = var.enable_eks ? 1 : 0
   name          = "floci-lab-kubectl"

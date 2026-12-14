@@ -1,25 +1,28 @@
 @startuml lab-07-go-keycloak-irsa
 left to right direction
 skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
 actor Usuario
-component "Keycloak\nOIDC / PKCE" as KC
-cloud "EKS local / k3s" as EKS {
-  component "API Go\nadmin / lector" as API
-  component "Worker Go" as Worker
+component "Docker CLI" as Docker
+cloud "Harbor\norders · push autenticado" as Harbor
+component "GitHub · GitOps" as Git
+component "Argo CD" as Argo
+package "EKS Floci · 1 nodo k3s" as EKS {
+  component "containerd\nHarbor HTTP mirror" as Containerd
+  component "API Go ×3\nPDB minAvailable=2" as API
+  component "Worker Go ×2\nPDB minAvailable=1" as Worker
 }
-component "IAM / STS" as STS
-queue SQS
-database S3
-Usuario --> KC : login
-KC --> Usuario : token JWT con roles
-Usuario --> API : Bearer JWT
-API --> KC : valida firma y claims
-API --> SQS : admin crea pedido
-API --> STS : token de ServiceAccount
-Worker --> STS : token de ServiceAccount
-STS --> API : credenciales rol API
-STS --> Worker : credenciales rol worker
-Worker --> SQS : consume mensaje
-Worker --> S3 : guarda resultado
-Usuario --> API : lector consulta pedido
+component "Keycloak\nOIDC · roles" as KC
+cloud "Floci AWS\nIAM / STS · SQS · S3" as AWS
+Docker --> Harbor : push
+Git --> Argo : manifiestos
+Argo --> EKS : aplica Deployment + PDB
+Harbor --> Containerd : pull anónimo · HTTP
+Containerd --> API : imagen
+Containerd --> Worker : imagen
+Usuario --> KC : login · token JWT
+API --> KC : valida firma y roles
+API --> AWS : rol propio · publica pedido
+Worker --> AWS : rol propio · procesa pedido
 @enduml

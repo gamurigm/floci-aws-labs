@@ -2,13 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/kube-env.sh
+bash scripts/harbor-network.sh
 
 id=$(docker compose ps -q floci)
 endpoint="http://$(docker inspect --format '{{(index .NetworkSettings.Networks "floci-aws-labs_default").IPAddress}}' "$id"):4566"
 queue_url=$(terraform -chdir=infra output -raw orders_queue_url)
 queue_path=${queue_url#*://}
 queue_path=${queue_path#*/}
-registry=localhost:4566/000000000000/us-east-1/floci-lab-orders
+registry=localhost:5000/orders/floci-lab-orders
 
 docker build -t "$registry:v1" app
 docker push "$registry:v1"

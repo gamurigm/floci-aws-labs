@@ -12,6 +12,7 @@ services:
       FLOCI_STORAGE_PERSISTENT_PATH: /data
       FLOCI_SERVICES_EKS_MOCK: "false"
       FLOCI_SERVICES_EKS_DEFAULT_IMAGE: rancher/k3s:v1.36.0-k3s1
+      FLOCI_SERVICES_EKS_DOCKER_NETWORK: floci-aws-labs_default
       FLOCI_SERVICES_ECR_URI_STYLE: path
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
