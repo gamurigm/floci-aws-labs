@@ -6,9 +6,28 @@ Prácticas avanzadas de infraestructura y plataforma sin usar una cuenta AWS. El
 
 ![Arquitectura del laboratorio — Archify](docs/floci-architecture-archify.svg)
 
-Diagrama estático exportado desde Archify. La API y el worker publican imágenes en Harbor y despliegan varias réplicas. En Floci, EKS usa un solo nodo k3s: se practica la continuidad de pods y los límites de PDB, no la tolerancia a la pérdida de un nodo.
+Diagrama estático exportado desde Archify. La imagen compartida por la API y el worker se publica en Harbor; ambos workloads tienen varias réplicas configuradas. En Floci, EKS usa un solo nodo k3s: se practica la continuidad de pods y los límites de PDB, no la tolerancia a la pérdida de un nodo.
 
 Cada control tiene un propósito distinto: Keycloak asigna roles de usuario para la API; IAM autoriza llamadas AWS; Kubernetes RBAC limita operaciones en el clúster; Gatekeeper valida recursos al admitirlos. CloudTrail guarda eventos de API AWS emulados. Loki recoge logs y Prometheus métricas.
+
+## Ruta de prácticas
+
+1. IAM y auditoría de llamadas AWS con CloudTrail.
+2. EKS local y permisos de Kubernetes con RBAC.
+3. Políticas de admisión con OPA Gatekeeper.
+4. EC2 emulada y configuración de Linux con Ansible; VM real opcional.
+5. Métricas y logs con Prometheus, Grafana, Alloy y Loki.
+6. Despliegues GitOps con Argo CD.
+7. Pedidos en Go con Harbor, Keycloak, roles IAM y disponibilidad de pods.
+8. Instalación opcional de Harbor en una VM con Ansible.
+
+Cada práctica incluye su diagrama y su fuente PlantUML. Ejecuta las prácticas en orden: las posteriores pueden necesitar EKS, namespaces o Argo CD de las anteriores.
+
+## Estado de la integración
+
+En este equipo se instaló Harbor en WSL y se creó el proyecto público `orders`. Se comprobó que el proxy de Harbor se conecta a la red de Floci y que el registro concede un token anónimo de lectura para ese proyecto. Antes de publicar la imagen, crea la cuenta robot descrita en la práctica 7.
+
+Se validaron la configuración de Terraform, los manifiestos y los scripts. Queda pendiente comprobar el ciclo completo de publicación de imagen, despliegue y disponibilidad con el clúster activo. Las réplicas y los PDB no proporcionan tolerancia a la caída del único nodo; Keycloak y Harbor también tienen una sola instancia.
 
 ## Requisitos comprobados
 
