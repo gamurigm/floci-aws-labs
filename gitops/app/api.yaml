@@ -21,7 +21,7 @@ spec:
       serviceAccountName: orders-api
       containers:
         - name: orders
-          image: localhost:4566/000000000000/us-east-1/floci-lab-orders:v1
+          image: 000000000000.dkr.ecr.us-east-1.localhost:4566/floci-lab-orders:v1
           args: ["api"]
           envFrom:
             - configMapRef:

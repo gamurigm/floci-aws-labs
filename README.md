@@ -81,7 +81,7 @@ Con EKS y el namespace `orders` activos:
 helm upgrade --install gatekeeper gatekeeper \
   --repo https://open-policy-agent.github.io/gatekeeper/charts \
   --version 3.23.1 --namespace gatekeeper-system --create-namespace \
-  --set replicas=1 --wait --timeout 5m
+  --set replicas=1 --wait --timeout 15m
 kubectl apply -f k8s/policy-template.yaml
 kubectl wait --for=condition=Established crd/labpodbaselines.constraints.gatekeeper.sh --timeout=90s
 kubectl apply -f k8s/policy.yaml
@@ -158,7 +158,7 @@ Con el namespace `orders` creado y los manifiestos publicados en el repositorio:
 ```sh
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
-kubectl -n argocd rollout status deployment/argocd-server --timeout=5m
+kubectl -n argocd rollout status deployment/argocd-server --timeout=15m
 kubectl apply -f gitops/application.yaml
 kubectl -n argocd get applications
 kubectl -n orders rollout status deployment/orders-demo --timeout=5m
@@ -177,6 +177,8 @@ No agregues `--volumes` al comando de parada si quieres conservar los recursos F
 ### Práctica 7: pedidos en Go, Keycloak e IRSA
 
 Con EKS activo, Argo CD instalado y los manifiestos publicados en `main`, ejecuta `bash scripts/orders-up.sh`. El script construye la imagen, la sube al ECR local, configura los endpoints de los pods y registra las aplicaciones en Argo CD. Terraform otorga a la API acceso para enviar a SQS y leer de S3. El procesador usa su propio rol para recibir y confirmar mensajes y escribir resultados. Cada cuenta de servicio intercambia su token proyectado por credenciales temporales de STS.
+
+Docker 29 publica la imagen con el formato `localhost:4566/cuenta/región/repositorio`. Los pods usan el alias `*.dkr.ecr.*.localhost:4566`, que el mirror de k3s resuelve al mismo registro local.
 
 Abre estos túneles en dos terminales WSL con `source scripts/kube-env.sh`:
 
