@@ -41,9 +41,10 @@ resource "aws_iam_role_policy_attachment" "eks" {
 }
 
 resource "aws_eks_cluster" "lab" {
-  count    = var.enable_eks ? 1 : 0
-  name     = "floci-lab"
-  role_arn = aws_iam_role.eks[0].arn
+  count                     = var.enable_eks ? 1 : 0
+  name                      = "floci-lab"
+  role_arn                  = aws_iam_role.eks[0].arn
+  enabled_cluster_log_types = ["audit"]
 
   vpc_config {
     subnet_ids = [for subnet in aws_subnet.lab : subnet.id]

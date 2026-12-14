@@ -69,6 +69,8 @@ kubectl auth can-i get secrets -n orders --as=system:serviceaccount:orders:obser
 
 El resultado esperado es `yes` para listar pods y `no` para leer secretos. La clave IAM de acceso y el kubeconfig quedan bajo `~/.local/state/floci-aws-labs` en WSL. La clave de bootstrap para `kubectl` es administrativa dentro de k3s por el comportamiento de [EKS en Floci](https://github.com/floci-io/floci/blob/2.6.0/docs/services/eks.md). Los límites de la cuenta de servicio se comprueban con RBAC.
 
+El clúster se crea con auditoría del plano de control. En otra terminal, ejecuta `source scripts/lab-env.sh` y `aws --endpoint-url "$AWS_ENDPOINT_URL" logs tail /aws/eks/floci-lab/cluster --since 5m` para consultar el sujeto, el verbo y el recurso de las solicitudes que registra el servidor de Kubernetes.
+
 Para apagar solo EKS y conservar los demás recursos, ejecuta `source scripts/lab-env.sh` seguido de `terraform -chdir=infra apply -var=enable_eks=false`. Si vuelves a aprovisionar el laboratorio después de eliminar el usuario IAM o perder el estado de Floci, elimina el archivo local `~/.local/state/floci-aws-labs/eks-key` antes de volver a cargar el kubeconfig.
 
 ### Práctica 3: OPA Gatekeeper
