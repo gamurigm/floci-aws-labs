@@ -1,0 +1,59 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: floci-orders
+  namespace: argocd
+spec:
+  sourceRepos: ["https://github.com/gamurigm/floci-aws-labs.git"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: orders
+    - server: https://kubernetes.default.svc
+      namespace: identity
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ConfigMap
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: orders
+  namespace: argocd
+spec:
+  project: floci-orders
+  source:
+    repoURL: https://github.com/gamurigm/floci-aws-labs.git
+    targetRevision: main
+    path: gitops/app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: orders
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: keycloak
+  namespace: argocd
+spec:
+  project: floci-orders
+  source:
+    repoURL: https://github.com/gamurigm/floci-aws-labs.git
+    targetRevision: main
+    path: gitops/identity
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: identity
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true

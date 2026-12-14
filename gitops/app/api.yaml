@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders-api
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-api
+  template:
+    metadata:
+      labels:
+        app: orders-api
+    spec:
+      serviceAccountName: orders-api
+      containers:
+        - name: orders
+          image: 000000000000.dkr.ecr.us-east-1.localhost:4566/floci-lab-orders:v1
+          args: ["api"]
+          envFrom:
+            - configMapRef:
+                name: orders-endpoints
+          env:
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::000000000000:role/floci-lab-orders-api
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /run/orders-identity/token
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: OIDC_ISSUER
+              value: http://localhost:18080/realms/floci-lab
+            - name: OIDC_JWKS_URL
+              value: http://keycloak.identity.svc.cluster.local:8080/realms/floci-lab/protocol/openid-connect/certs
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          volumeMounts:
+            - name: identity
+              mountPath: /run/orders-identity
+              readOnly: true
+      volumes:
+        - name: identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-api
+  labels:
+    app: orders-api
+spec:
+  selector:
+    app: orders-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

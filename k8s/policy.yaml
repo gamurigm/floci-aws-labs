@@ -1,0 +1,11 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: LabPodBaseline
+metadata:
+  name: orders-pod-baseline
+spec:
+  enforcementAction: deny
+  match:
+    namespaces: ["orders"]
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]

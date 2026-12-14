@@ -1,0 +1,42 @@
+controller:
+  type: deployment
+  replicas: 1
+alloy:
+  mounts:
+    varlog: false
+    dockercontainers: false
+  configMap:
+    content: |
+      discovery.kubernetes "orders" {
+        role = "pod"
+        namespaces {
+          names = ["orders"]
+        }
+      }
+
+      discovery.relabel "orders" {
+        targets = discovery.kubernetes.orders.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label = "container"
+        }
+      }
+
+      loki.source.kubernetes "orders" {
+        targets = discovery.relabel.orders.output
+        forward_to = [loki.write.lab.receiver]
+      }
+
+      loki.write "lab" {
+        endpoint {
+          url = "http://loki-gateway.observability.svc.cluster.local/loki/api/v1/push"
+        }
+      }

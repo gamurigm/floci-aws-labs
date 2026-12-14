@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: floci-labs
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/gamurigm/floci-aws-labs.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: orders
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: orders-demo
+  namespace: argocd
+spec:
+  project: floci-labs
+  source:
+    repoURL: https://github.com/gamurigm/floci-aws-labs.git
+    targetRevision: main
+    path: gitops/orders
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: orders
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: orders-api
+  namespace: observability
+  labels:
+    release: prometheus
+spec:
+  namespaceSelector:
+    matchNames: ["orders"]
+  selector:
+    matchLabels:
+      app: orders-api
+  endpoints:
+    - port: http
+      interval: 30s

@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+data:
+  realm.json: |
+    {
+      "realm": "floci-lab",
+      "enabled": true,
+      "registrationAllowed": false,
+      "roles": {
+        "client": {
+          "orders-api": [
+            {
+              "name": "orders:read"
+            },
+            {
+              "name": "orders:write"
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "name": "lector",
+          "clientRoles": {
+            "orders-api": [
+              "orders:read"
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "clientRoles": {
+            "orders-api": [
+              "orders:read",
+              "orders:write"
+            ]
+          }
+        }
+      ],
+      "clients": [
+        {
+          "clientId": "orders-api",
+          "enabled": true,
+          "bearerOnly": true,
+          "standardFlowEnabled": false,
+          "directAccessGrantsEnabled": false,
+          "protocol": "openid-connect"
+        },
+        {
+          "clientId": "orders-cli",
+          "enabled": true,
+          "publicClient": true,
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "protocol": "openid-connect",
+          "redirectUris": [
+            "http://127.0.0.1:18765/callback"
+          ],
+          "attributes": {
+            "pkce.code.challenge.method": "S256"
+          },
+          "protocolMappers": [
+            {
+              "name": "orders-api audience",
+              "protocol": "openid-connect",
+              "protocolMapper": "oidc-audience-mapper",
+              "config": {
+                "included.client.audience": "orders-api",
+                "id.token.claim": "false",
+                "access.token.claim": "true"
+              }
+            }
+          ]
+        }
+      ]
+    }

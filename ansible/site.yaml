@@ -1,0 +1,26 @@
+- name: Configurar el anfitrión del laboratorio
+  hosts: all
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Asegurar disponibilidad de Python
+      ansible.builtin.raw: |
+        if command -v python3 >/dev/null; then
+          echo present
+        else
+          apt-get update && apt-get install -y python3
+        fi
+      register: python_bootstrap
+      changed_when: "'present' not in python_bootstrap.stdout"
+
+    - name: Crear directorio del laboratorio
+      ansible.builtin.file:
+        path: /opt/floci-lab
+        state: directory
+        mode: "0755"
+
+    - name: Identificar el anfitrión gestionado
+      ansible.builtin.copy:
+        content: "Gestionado por Ansible para el laboratorio Floci\n"
+        dest: /opt/floci-lab/managed.txt
+        mode: "0644"

@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-demo
+  template:
+    metadata:
+      labels:
+        app: orders-demo
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: demo
+          image: busybox:1.37.0
+          command: ["sh", "-c", "echo orders-demo: listo; exec sleep 86400"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
