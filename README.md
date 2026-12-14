@@ -192,7 +192,7 @@ No agregues `--volumes` al comando de parada si quieres conservar los recursos F
 
 [Fuente PlantUML](docs/labs/lab-07-go-keycloak-irsa.puml).
 
-En Harbor, crea el proyecto `orders` y márcalo como público para permitir pulls anónimos desde Kubernetes. Crea dentro del proyecto una cuenta robot con permisos de lectura y publicación. Desde WSL, inicia sesión con el usuario robot:
+El proyecto `orders` ya está creado como público para permitir pulls anónimos desde Kubernetes. En Harbor, crea dentro del proyecto una cuenta robot con permisos de lectura y publicación del repositorio. Desde WSL, inicia sesión con el usuario robot:
 
 ```sh
 docker login localhost:5000 --username 'ROBOT_USER'
@@ -253,7 +253,7 @@ Repositorio: https://github.com/gamurigm/floci-aws-labs
 
 [Fuente PlantUML](docs/labs/lab-08-harbor-ansible.puml).
 
-Harbor ya está instalado localmente con Docker Compose en WSL y escucha solo en `http://localhost:5000`. La instalación usa Harbor 2.15.5 y almacena sus datos en `~/.local/share/floci-harbor/data`. El acceso de `admin` está guardado en `~/.local/state/floci-aws-labs/harbor-credentials.txt`, con permisos restringidos. El proyecto `orders` recibe las imágenes de los microservicios; para este laboratorio se configura público para permitir pulls anónimos desde k3s. Docker publica con `localhost:5000`; containerd resuelve `harbor.local:5000` hacia nginx por HTTP dentro de la red Docker compartida. Para detener Harbor sin borrar sus datos, ejecuta `sudo docker compose down` desde `~/.local/share/floci-harbor/harbor`.
+Harbor ya está instalado localmente con Docker Compose en WSL y escucha solo en `http://localhost:5000`. La instalación usa Harbor 2.15.5 y almacena sus datos en `~/.local/share/floci-harbor/data`. El acceso de `admin` está guardado en `~/.local/state/floci-aws-labs/harbor-credentials.txt`, con permisos restringidos. El proyecto `orders` ya está creado como público para permitir pulls anónimos desde k3s. Docker publica con `localhost:5000`; containerd resuelve `harbor.local:5000` hacia nginx por HTTP dentro de la red Docker compartida. Para detener Harbor sin borrar sus datos, ejecuta `sudo docker compose down` desde `~/.local/share/floci-harbor/harbor`.
 
 El resto de esta práctica enseña a automatizar una instalación separada con Ansible en una VM optativa:
 
